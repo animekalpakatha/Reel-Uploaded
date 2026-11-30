@@ -43,6 +43,20 @@ def download(name):
     return path
 
 
+def cleanup(name):
+    for n in (name, Path(name).stem + "_ig.mp4"):
+        r = subprocess.run(["gh", "release", "delete-asset", RELEASE_TAG, n, "-y"], capture_output=True, text=True)
+        log(f"Cleanup {'OK' if r.returncode == 0 else 'skipped'}: {n}")
+
+
+def run_cleanup():
+    assets = release_assets()
+    for i in load_queue()["queue"]:
+        if i.get("done") and (i["file"] in assets or Path(i["file"]).stem + "_ig.mp4" in assets):
+            cleanup(i["file"])
+    return 0
+
+
 def yt_service():
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -169,6 +183,8 @@ def run_check():
 def main():
     if "--check" in sys.argv:
         return run_check()
+    if "--cleanup" in sys.argv:
+        return run_cleanup()
 
     q = load_queue()
     item = next((i for i in q["queue"] if not i.get("done")), None)
@@ -201,6 +217,7 @@ def main():
         item["posted_at"] = f"{datetime.datetime.utcnow():%Y-%m-%d %H:%M} UTC"
         save_queue(q)
         log(f"Done: {item['file']}")
+        cleanup(item["file"])
     return 0 if ok else 1
 
 

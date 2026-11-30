@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = test only, post = post next video now"
+        description: "check = test only, post = post next video now, cleanup = delete posted videos from release"
         type: choice
-        options: [check, post]
+        options: [check, post, cleanup]
         default: check
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
-          if [ "${{ inputs.mode }}" = "check" ]; then python post.py --check; else python post.py; fi
+          if [ "${{ inputs.mode }}" = "check" ]; then python post.py --check; elif [ "${{ inputs.mode }}" = "cleanup" ]; then python post.py --cleanup; else python post.py; fi
       - name: Save queue
         if: always()
         run: |
